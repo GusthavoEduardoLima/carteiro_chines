@@ -1,0 +1,914 @@
+<title>Carteiro Chinês em Teresina</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&family=Overpass+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: deck de slides em tela cheia, rolagem com encaixe; visual de sinalização viária
+   (tipografia Overpass, inspirada nas placas de estrada) sobre "asfalto" no escuro. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #12161b;
+  --muted: #56616d;
+  --line: #d3d9e0;
+  --street: #8b96a2;
+  --accent: #d96200;      /* laranja de varredeira / sinalização */
+  --accent-ink: #a94b00;
+  --route: #1d5fc4;       /* azul da rota */
+  --odd: #d96200;
+  --even: #1d5fc4;
+  --on-node: #ffffff;
+  --note-bg: #fff6ea;
+  --display: "Overpass", "Segoe UI", system-ui, sans-serif;
+  --body: "Overpass", "Segoe UI", system-ui, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111417; --surface: #1a1f24; --ink: #e8ecf0; --muted: #9aa5b1; --line: #2b323a;
+    --street: #5f6c79; --accent: #ff8a2b; --accent-ink: #ffa45c; --route: #6ea3ff;
+    --odd: #ff8a2b; --even: #4f8ff0; --on-node: #0e1114; --note-bg: #2a2118; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111417; --surface: #1a1f24; --ink: #e8ecf0; --muted: #9aa5b1; --line: #2b323a;
+  --street: #5f6c79; --accent: #ff8a2b; --accent-ink: #ffa45c; --route: #6ea3ff;
+  --odd: #ff8a2b; --even: #4f8ff0; --on-node: #0e1114; --note-bg: #2a2118; color-scheme: dark;
+}
+
+html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.5; }
+
+.slide {
+  min-height: 100vh; min-height: 100dvh;
+  scroll-snap-align: start;
+  display: flex; flex-direction: column; justify-content: center;
+  border-bottom: 1px solid var(--line);
+  padding-block: 64px 88px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { width: 100%; max-width: 1180px; margin-inline: auto; display: flex; flex-direction: column; gap: 28px; }
+.eyebrow { font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); display: flex; gap: 12px; align-items: center; }
+.eyebrow .n { color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; line-height: 1.05; }
+h1 { font-size: clamp(2.6rem, 6.4vw, 5.6rem); font-weight: 900; letter-spacing: -0.02em; }
+h2 { font-size: clamp(2rem, 4.4vw, 3.6rem); font-weight: 800; letter-spacing: -0.015em; }
+h3 { font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 800; }
+p { margin: 0; }
+.lead { font-size: clamp(1.15rem, 2vw, 1.55rem); max-width: 60ch; color: var(--ink); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+strong { font-weight: 800; }
+.hl { color: var(--accent-ink); font-weight: 800; }
+.rt { color: var(--route); font-weight: 800; }
+
+.cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+.cols > * { min-width: 0; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+@media (max-width: 860px) { .facts { grid-template-columns: 1fr; } }
+.fact { border-top: 4px solid var(--accent); padding-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.fact b { font-family: var(--display); font-size: 1.25rem; }
+
+ul.clean { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: clamp(1.05rem, 1.7vw, 1.3rem); }
+ul.clean li { padding-left: 28px; position: relative; }
+ul.clean li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 14px; height: 4px; background: var(--accent); }
+
+/* Placas de mapeamento */
+.map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 860px) { .map { grid-template-columns: repeat(2, 1fr); } }
+.sign { background: var(--surface); border: 2px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.sign .from { font-size: 0.95rem; color: var(--muted); }
+.sign .to { font-family: var(--display); font-weight: 800; font-size: 1.35rem; }
+
+/* Tabela */
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--ink); }
+td.big { font-family: var(--mono); font-weight: 600; }
+tr.warn td { color: var(--accent-ink); }
+
+/* Etapas */
+.pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; counter-reset: etapa; }
+@media (max-width: 960px) { .pipeline { grid-template-columns: 1fr; gap: 12px; } }
+.step { padding: 18px 18px 18px 0; border-top: 4px solid var(--street); display: flex; flex-direction: column; gap: 8px; position: relative; }
+.step.key { border-top-color: var(--accent); }
+.step::before { counter-increment: etapa; content: counter(etapa); font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+.step b { font-family: var(--display); font-size: 1.2rem; line-height: 1.2; }
+.step .cx { font-family: var(--mono); font-size: 0.9rem; color: var(--accent-ink); }
+
+/* Grafo */
+svg.graph { width: 100%; height: auto; max-width: 560px; display: block; margin-inline: auto; }
+.graph .street { stroke: var(--street); stroke-width: 4; stroke-linecap: round; fill: none; }
+.graph .street.done { stroke: var(--route); }
+.graph .dup { stroke: var(--accent); stroke-width: 4; stroke-dasharray: 9 7; stroke-linecap: round; fill: none; }
+.graph .dup.done { stroke: var(--route); stroke-dasharray: none; }
+.graph .path-hint { stroke: var(--accent); stroke-width: 10; stroke-opacity: 0.25; stroke-linecap: round; fill: none; }
+.graph .w { font-family: var(--mono); font-size: 13px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.graph .wbg { fill: var(--bg); }
+.graph .node circle { fill: var(--even); stroke: var(--ink); stroke-width: 1.5; }
+.graph .node.odd circle { fill: var(--odd); }
+.graph .node text { fill: var(--on-node); font-family: var(--display); font-weight: 900; font-size: 18px; text-anchor: middle; dominant-baseline: central; }
+.graph .deg { font-family: var(--mono); font-size: 12px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.graph .deg.odd { fill: var(--accent-ink); font-weight: 600; }
+.graph .truck { fill: var(--ink); stroke: var(--accent); stroke-width: 3; }
+.graph .garage { font-family: var(--mono); font-size: 11px; fill: var(--muted); text-anchor: middle; }
+
+/* Demo */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 960px) { .demo { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 16px; min-height: 420px; }
+.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; align-self: flex-start; }
+.seg button { font: 600 0.95rem var(--body); padding: 8px 18px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn { font: 700 0.95rem var(--body); padding: 10px 16px; border-radius: 8px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+.dots { display: flex; gap: 6px; margin-left: auto; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dots span.on { background: var(--accent); }
+.steptitle { font-family: var(--display); font-weight: 800; font-size: 1.4rem; }
+.stepbody { display: flex; flex-direction: column; gap: 10px; font-size: 1.02rem; }
+.pairs { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 0.95rem; }
+.pair { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); }
+.pair.pick { border-color: var(--accent); background: var(--note-bg); font-weight: 600; }
+.pair.skip { opacity: 0.45; text-decoration: line-through; }
+.pair.best { border-color: var(--route); border-width: 2px; font-weight: 600; }
+.score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: auto; }
+.score div { display: flex; flex-direction: column; }
+.score span { font-size: 0.78rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.score b { font-family: var(--mono); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.circuit { font-family: var(--mono); font-size: 0.95rem; line-height: 1.7; word-break: break-word; }
+.circuit .cur { background: var(--accent); color: #fff; border-radius: 4px; padding: 0 3px; }
+
+/* Gráficos */
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--ink); stroke-width: 1.5; }
+.chart .tick { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+.chart .lab { font-family: var(--body); font-size: 13px; fill: var(--muted); }
+.chart .s-gulosa { stroke: var(--route); fill: none; stroke-width: 3; }
+.chart .s-exata { stroke: var(--accent); fill: none; stroke-width: 3; }
+.chart .p-gulosa { fill: var(--route); }
+.chart .p-exata { fill: var(--accent); }
+.chart .area-gulosa { fill: var(--route); opacity: 0.08; }
+.chart .end { font-family: var(--mono); font-size: 13px; font-weight: 600; }
+.chart .end.gulosa { fill: var(--route); }
+.chart .end.exata { fill: var(--accent-ink); }
+.legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.95rem; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 4px; display: inline-block; }
+
+.kpis { display: flex; flex-direction: column; gap: 22px; }
+.kpi { display: flex; flex-direction: column; gap: 2px; border-left: 4px solid var(--accent); padding-left: 16px; }
+.kpi b { font-family: var(--display); font-weight: 900; font-size: clamp(2rem, 4vw, 3rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.kpi.blue { border-left-color: var(--route); }
+.kpi span { color: var(--muted); }
+
+/* Capa */
+.cover h1 .sub { display: block; font-size: 0.42em; font-weight: 600; letter-spacing: 0; margin-top: 18px; color: var(--muted); }
+.team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; font-size: 1.1rem; }
+@media (max-width: 600px) { .team { grid-template-columns: 1fr; } }
+.cover .meta { display: flex; gap: 10px 28px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.9rem; color: var(--muted); }
+
+/* Notas do apresentador (roteiro) */
+.notas { display: none; background: var(--note-bg); border: 2px dashed var(--accent); border-radius: 12px; padding: 14px 18px; font-size: 0.98rem; }
+body.com-notas .notas { display: block; }
+.notas header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.notas .who { font-weight: 800; }
+.notas .time { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+.notas ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Barra de navegação */
+.bar {
+  position: fixed; z-index: 20; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: calc(12px + env(safe-area-inset-right, 0px));
+  display: flex; gap: 6px; align-items: center; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px; box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+}
+.bar button { font: 700 0.9rem var(--body); border: 0; background: transparent; color: var(--ink); padding: 8px 12px; border-radius: 999px; cursor: pointer; }
+.bar button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.bar .count { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); min-width: 4.5ch; text-align: center; }
+.progress { position: fixed; z-index: 20; top: 0; left: 0; height: 4px; background: var(--accent); width: 0; transition: width .2s; }
+.hint { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+kbd { font-family: var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+</style>
+
+<div class="progress" id="progress"></div>
+
+<!-- 1 · CAPA -->
+<section class="slide cover" id="capa">
+  <div class="wrap">
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:26px">
+        <div class="eyebrow">Teoria e Aplicações em Grafos · Tema (c)</div>
+        <h1>Problema do Carteiro Chinês<span class="sub">Varrição de ruas em Teresina: 1-matching guloso × enumeração completa</span></h1>
+        <div class="team">
+          <span>Héric Vinícius Miranda Lima</span><span>Luis Alberto dos Santos Oliveira</span>
+          <span>Francisco Sarmento Neto</span><span>Gusthavo Eduardo Lima</span>
+        </div>
+        <div class="meta"><span>Prof. Dr. Antônio Costa</span><span>UFPI · DC · Ciência da Computação</span><span>Teresina, 2026</span></div>
+        <p class="hint">Avance com <kbd>→</kbd> ou <kbd>espaço</kbd> · <kbd>N</kbd> roteiro · <kbd>F</kbd> tela cheia</p>
+      </div>
+      <svg class="graph" id="g-capa" viewBox="0 0 400 400" role="img" aria-label="Grafo do bairro com o circuito ótimo"></svg>
+    </div>
+    <aside class="notas"><header><span class="who">Francisco</span><span class="time">30 s</span></header>
+      <ul><li>Apresentar o grupo e o tema (c): carteiro chinês em grafos não orientados.</li>
+      <li>"Vamos mostrar como achar a menor rota que passa por todas as ruas de um bairro, e quanto isso custa computacionalmente."</li></ul></aside>
+  </div>
+</section>
+
+<!-- 2 · PROBLEMA -->
+<section class="slide" id="problema">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">02</span> O problema</div>
+    <h2>Um caminhão varredor sai da garagem, passa por <span class="hl">todas as ruas</span> do bairro e volta. Qual o menor percurso?</h2>
+    <div class="facts">
+      <div class="fact"><b>Kwan, 1962</b><span class="muted">Proposto pelo matemático chinês Mei-Ko Kwan; daí o nome "carteiro chinês".</span></div>
+      <div class="fact"><b>Ruas, não pontos</b><span class="muted">No caixeiro viajante visitamos vértices. Aqui é preciso cobrir todas as arestas.</span></div>
+      <div class="fact"><b>Serviços urbanos</b><span class="muted">Varrição, coleta de lixo, entrega de correspondências, leitura de medidores.</span></div>
+    </div>
+    <aside class="notas"><header><span class="who">Francisco</span><span class="time">1 min</span></header>
+      <ul><li>Contar a situação do caminhão varredor.</li><li>Kwan, 1962: origem do nome.</li>
+      <li>Diferença para o caixeiro viajante: o que importa são as ruas (arestas).</li><li>Citar as aplicações.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 3 · MODELAGEM -->
+<section class="slide" id="modelagem">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">03</span> Modelagem</div>
+    <h2>O bairro vira um grafo não orientado</h2>
+    <div class="map">
+      <div class="sign"><span class="from">Esquina</span><span class="to">Vértice</span></div>
+      <div class="sign"><span class="from">Rua</span><span class="to">Aresta</span></div>
+      <div class="sign"><span class="from">Comprimento</span><span class="to">Peso (m)</span></div>
+      <div class="sign"><span class="from">Mão dupla</span><span class="to">Não orientado</span></div>
+    </div>
+    <div class="cols">
+      <div class="tbl-wrap">
+        <table id="tbl-ruas"><thead><tr><th>Rua</th><th>Esquinas</th><th>Metros</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <svg class="graph" id="g-modelo" viewBox="0 0 400 400" role="img" aria-label="Grafo do bairro simulado"></svg>
+        <p class="muted" style="font-size:0.95rem">8 esquinas, 10 ruas, <strong>1.150 m</strong>. Nomes de ruas do centro de Teresina; ligações e distâncias ilustrativas. Garagem na esquina 0.</p>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Francisco</span><span class="time">1 min</span></header>
+      <ul><li>Esquina = vértice, rua = aresta, metros = peso.</li><li>Mão dupla e varre a rua toda numa passagem → não orientado.</li>
+      <li>8 esquinas, 10 ruas, 1.150 m; nomes reais, distâncias ilustrativas.</li>
+      <li>Passar para o Héric: "dá para fazer isso sem repetir nenhuma rua?"</li></ul></aside>
+  </div>
+</section>
+
+<!-- 4 · EULER -->
+<section class="slide" id="euler">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">04</span> Grafos eulerianos</div>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <h2>Dá para não repetir nenhuma rua?</h2>
+        <p class="lead"><strong>Euler (1736):</strong> um grafo conexo tem um circuito que usa cada aresta exatamente uma vez <span class="hl">se e somente se todos os vértices têm grau par</span>.</p>
+        <ul class="clean">
+          <li>Cada vez que o caminhão entra numa esquina, precisa sair por outra rua: as ruas de cada esquina são usadas em pares.</li>
+          <li>No bairro, as esquinas <span class="hl">0, 1, 2 e 3 têm grau 3</span>. Alguma rua terá de ser repetida.</li>
+          <li>A soma dos graus é 2m, então o número de vértices ímpares é sempre par.</li>
+        </ul>
+      </div>
+      <svg class="graph" id="g-euler" viewBox="0 0 400 400" role="img" aria-label="Grafo com os graus de cada esquina"></svg>
+    </div>
+    <aside class="notas"><header><span class="who">Héric</span><span class="time">1 min 30 s</span></header>
+      <ul><li>Enunciar o teorema de Euler.</li><li>Intuição: entra e sai, as ruas de cada esquina vão em pares.</li>
+      <li>Apontar os quatro ímpares em laranja (grau 3).</li><li>Número de ímpares é sempre par (soma dos graus = 2m).</li></ul></aside>
+  </div>
+</section>
+
+<!-- 5 · IDEIA -->
+<section class="slide" id="ideia">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">05</span> A ideia</div>
+    <h2>Repetir caminhos entre esquinas ímpares</h2>
+    <div class="cols">
+      <ul class="clean">
+        <li>Repetir as ruas de um caminho entre <em>u</em> e <em>v</em> muda a paridade <strong>só de u e v</strong>; cada esquina do meio ganha +2.</li>
+        <li>Basta juntar os ímpares em pares e repetir o <strong>caminho mínimo</strong> de cada par.</li>
+        <li>Escolher os pares de menor custo é o <span class="hl">emparelhamento perfeito de custo mínimo</span>: o 1-matching.</li>
+      </ul>
+      <div class="kpis">
+        <div class="kpi blue"><b class="mono">1.150 m</b><span>ruas originais: custo obrigatório</span></div>
+        <div class="kpi"><b class="mono">+ Σ d(u, v)</b><span>caminhos mínimos repetidos, um por par de ímpares</span></div>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Héric</span><span class="time">1 min 30 s</span></header>
+      <ul><li>Caminho repetido muda a paridade só das pontas.</li><li>Juntar ímpares em pares, repetir o caminho mínimo de cada par.</li>
+      <li>Escolher os pares = emparelhamento perfeito de custo mínimo (1-matching).</li><li>Custo = 1.150 m + caminhos repetidos.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 6 · MÉTODO -->
+<section class="slide" id="metodo">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">06</span> O método</div>
+    <h2>Cinco etapas, uma delas em duas versões</h2>
+    <div class="pipeline">
+      <div class="step"><b>Conexidade e ímpares</b><span class="muted">Busca em largura; lista os k vértices de grau ímpar.</span><span class="cx">O(n + m)</span></div>
+      <div class="step"><b>Dijkstra de cada ímpar</b><span class="muted">Matriz k × k de distâncias e árvores de predecessores.</span><span class="cx">O(k (n + m) log n)</span></div>
+      <div class="step key"><b>1-matching</b><span class="muted">Gulosa ou enumeração completa.</span><span class="cx">O(k² log k) | O((k − 1)!!)</span></div>
+      <div class="step"><b>Duplicar caminhos</b><span class="muted">O grafo vira um multigrafo euleriano.</span><span class="cx">O(m′)</span></div>
+      <div class="step"><b>Hierholzer</b><span class="muted">Monta o circuito juntando ciclos.</span><span class="cx">O(m′)</span></div>
+    </div>
+    <p class="muted">n = vértices, m = arestas, k = vértices ímpares, m′ = arestas após a duplicação.</p>
+    <aside class="notas"><header><span class="who">Héric</span><span class="time">1 min</span></header>
+      <ul><li>Percorrer as cinco etapas e as complexidades.</li><li>A etapa 3 é onde comparamos as estratégias.</li>
+      <li>Passar para o Gusthavo.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 7 · ESTRATÉGIAS -->
+<section class="slide" id="estrategias">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">07</span> 1-matching</div>
+    <h2>Duas formas de emparelhar</h2>
+    <div class="cols" style="align-items:start">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div><h3 class="rt">Heurística gulosa</h3><p>Ordena os k(k − 1)/2 pares pela distância e aceita o mais barato cujos vértices estejam livres. <span class="mono">O(k² log k)</span>, mas sem garantia de ótimo.</p></div>
+        <div><h3 class="hl">Enumeração completa</h3><p>Backtracking: fixa o primeiro vértice livre e testa cada parceiro. Examina todos os <span class="mono">(k − 1)!!</span> emparelhamentos e garante o ótimo.</p></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Ímpares (k)</th><th>Emparelhamentos (k − 1)!!</th></tr></thead>
+          <tbody>
+            <tr><td>4</td><td class="big">3</td></tr>
+            <tr><td>8</td><td class="big">105</td></tr>
+            <tr><td>12</td><td class="big">10.395</td></tr>
+            <tr><td>16</td><td class="big">2.027.025</td></tr>
+            <tr class="warn"><td>20</td><td class="big">654.729.075</td></tr>
+            <tr class="warn"><td>30</td><td class="big">6.190.283.353.629.375</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Gusthavo</span><span class="time">1 min 30 s</span></header>
+      <ul><li>Gulosa: ordena e pega o mais barato livre. Rápida, sem garantia.</li>
+      <li>Enumeração: testa todos por backtracking. Ótima.</li><li>Tabela: 16 ímpares já são 2 milhões; 30 são seis quatrilhões.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 8 · DEMONSTRAÇÃO -->
+<section class="slide" id="demo">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">08</span> Demonstração</div>
+    <h2>O bairro, passo a passo</h2>
+    <div class="demo">
+      <svg class="graph" id="g-demo" viewBox="0 0 400 400" role="img" aria-label="Demonstração do algoritmo no bairro"></svg>
+      <div class="panel">
+        <div class="seg" role="group" aria-label="Estratégia de emparelhamento">
+          <button type="button" id="bt-gulosa" aria-pressed="true">Gulosa</button>
+          <button type="button" id="bt-exata" aria-pressed="false">Enumeração</button>
+        </div>
+        <div class="steptitle" id="d-title"></div>
+        <div class="stepbody" id="d-body"></div>
+        <div class="controls">
+          <button type="button" class="btn" id="d-prev">Voltar</button>
+          <button type="button" class="btn primary" id="d-next">Avançar</button>
+          <button type="button" class="btn" id="d-reset">Reiniciar</button>
+          <div class="dots" id="d-dots" aria-hidden="true"></div>
+        </div>
+        <div class="score">
+          <div><span>Original</span><b>1.150 m</b></div>
+          <div><span>Repetido</span><b id="d-add">—</b></div>
+          <div><span>Total</span><b id="d-total">—</b></div>
+        </div>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Gusthavo</span><span class="time">2 min 30 s</span></header>
+      <ul><li>Com a Gulosa, avançar: ímpares → distâncias → pega 1–2 (30 m) e é obrigada a pegar 0–3 (190 m) → 220 m repetidos, 1.370 m.</li>
+      <li>Trocar para Enumeração: compara os três emparelhamentos, escolhe {0–1, 2–3} → 160 m, 1.310 m.</li>
+      <li>No último passo, deixar o caminhão percorrer o circuito.</li><li>A escolha localmente mais barata piorou o resultado global.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 9 · IMPLEMENTAÇÃO -->
+<section class="slide" id="implementacao">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">09</span> Implementação</div>
+    <h2>Java puro, sem bibliotecas</h2>
+    <div class="cols" style="align-items:start">
+      <ul class="clean">
+        <li><strong>Lista de adjacência</strong>: memória O(n + m); cada algoritmo só olha as ruas da esquina atual.</li>
+        <li><strong>Multigrafo</strong>: ruas repetidas viram arestas paralelas; cada rua tem um id compartilhado pelos dois sentidos.</li>
+        <li><strong>Verificação</strong>: o programa confere que o circuito fecha e usa todas as arestas.</li>
+        <li>Compila só com <span class="mono">javac</span> (Java 17+); os gráficos são desenhados com AWT.</li>
+      </ul>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Classe</th><th style="text-align:left">Papel</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">Grafo, Aresta</td><td style="text-align:left;white-space:normal">Multigrafo, graus, conexidade</td></tr>
+            <tr><td class="mono">CarteiroChines</td><td style="text-align:left;white-space:normal">Dijkstra, gulosa, enumeração, Hierholzer</td></tr>
+            <tr><td class="mono">GeradorGrafos</td><td style="text-align:left;white-space:normal">Bairro e instâncias aleatórias</td></tr>
+            <tr><td class="mono">Benchmark, Grafico</td><td style="text-align:left;white-space:normal">Tempo de CPU, CSV e gráficos</td></tr>
+            <tr><td class="mono">Main</td><td style="text-align:left;white-space:normal">Menu de terminal</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Gusthavo</span><span class="time">1 min 30 s</span></header>
+      <ul><li>Java 17+, sem bibliotecas.</li><li>Lista de adjacência, multigrafo, id por rua.</li><li>Verificação do circuito no final.</li>
+      <li>Passar para o Luis: "quanto isso custa em tempo?"</li></ul></aside>
+  </div>
+</section>
+
+<!-- 10 · PROTOCOLO -->
+<section class="slide" id="protocolo">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">10</span> Experimentos</div>
+    <h2>Como medimos o esforço computacional</h2>
+    <div class="facts">
+      <div class="fact"><b>10 instâncias por dimensão</b><span class="muted">Grafos conexos, não orientados e não eulerianos, pesos de 1 a 1.000. Média aritmética do tempo.</span></div>
+      <div class="fact"><b>Tempo de CPU</b><span class="muted">Medido na thread com <span class="mono">ThreadMXBean</span>. O relógio do Windows anda de 15,6 em 15,6 ms, então cada lote é repetido até somar 0,5 s.</span></div>
+      <div class="fact"><b>Dois geradores</b><span class="muted">Um varia os vértices (10 a 2.000). O outro fixa 40 vértices e varia só o número de ímpares (k = 2 a 16).</span></div>
+    </div>
+    <p class="muted">Sementes fixas: as instâncias são sempre as mesmas. Aquecimento da JIT antes de medir. Intel Core i5-13450HX, 16 GB, Windows 11, Java 26.</p>
+    <aside class="notas"><header><span class="who">Luis</span><span class="time">1 min</span></header>
+      <ul><li>Seguimos o enunciado: não eulerianos, 10 instâncias, média do tempo de CPU.</li>
+      <li>CPU da thread, não relógio; repetição até 0,5 s por causa da resolução do Windows.</li>
+      <li>Dois geradores; sementes fixas.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 11 · GULOSA -->
+<section class="slide" id="gulosa">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">11</span> Resultados</div>
+    <h2>A gulosa escala para malhas reais</h2>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <svg class="chart" id="c-gulosa" viewBox="0 0 640 380" role="img" aria-label="Tempo médio de CPU da heurística gulosa por número de vértices"></svg>
+        <div class="legend"><span><i style="background:var(--route)"></i>Gulosa, tempo médio de CPU (ms)</span></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi blue"><b>401,6 ms</b><span>2.000 vértices, cerca de 1.080 ímpares</span></div>
+        <div class="kpi blue"><b>× 4,36</b><span>ao dobrar de 1.000 para 2.000 vértices</span></div>
+        <div class="kpi"><b>× 4,40</b><span>previsto por O(n² log n): os k Dijkstra dominam</span></div>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Luis</span><span class="time">1 min 30 s</span></header>
+      <ul><li>2.000 vértices em 0,4 s.</li><li>Dobrar n multiplicou o tempo por 4,36; a teoria prevê 4,40.</li>
+      <li>Quem domina são os Dijkstra, não o emparelhamento.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 12 · EXATA × GULOSA -->
+<section class="slide" id="explosao">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">12</span> Resultados</div>
+    <h2>A enumeração explode com o número de ímpares</h2>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <svg class="chart" id="c-tempo" viewBox="0 0 640 380" role="img" aria-label="Tempo médio de CPU da enumeração e da gulosa por número de ímpares, escala logarítmica"></svg>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Enumeração completa</span><span><i style="background:var(--route)"></i>Gulosa</span><span class="muted">40 vértices · escala log</span></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b>56 ms</b><span>enumeração com k = 16 (2.027.025 emparelhamentos)</span></div>
+        <div class="kpi blue"><b>0,064 ms</b><span>gulosa nas mesmas instâncias: cerca de 880 vezes mais rápida</span></div>
+        <div class="kpi"><b>~5 anos</b><span>extrapolação para k = 30 (k = 20: ~18 s; k = 24: ~2,4 h)</span></div>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Luis</span><span class="time">1 min 30 s</span></header>
+      <ul><li>Escala log: gulosa quase reta, enumeração dispara a partir de k = 10.</li>
+      <li>A cada +2 ímpares o tempo multiplica por 5,8 → 10,2 → 16,5, perto de k − 1.</li>
+      <li>k = 16: 56 ms contra 0,064 ms (~880×). Extrapolação: k = 20 ~18 s, k = 24 ~2,4 h, k = 30 ~5 anos.</li>
+      <li>Passar para o Francisco.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 13 · QUALIDADE -->
+<section class="slide" id="qualidade">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">13</span> Resultados</div>
+    <h2>O preço da rapidez: rotas um pouco mais longas</h2>
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <svg class="chart" id="c-qual" viewBox="0 0 640 380" role="img" aria-label="Distância repetida média da gulosa e do ótimo por número de ímpares"></svg>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Ótimo (enumeração)</span><span><i style="background:var(--route)"></i>Gulosa</span><span class="muted">distância repetida média (m)</span></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b>+8,3%</b><span>distância repetida a mais que o ótimo, em média (de 3,2% a 14,4%)</span></div>
+        <div class="kpi blue"><b>22 de 70</b><span>instâncias com k ≥ 4 em que a gulosa achou o ótimo (31%)</span></div>
+      </div>
+    </div>
+    <aside class="notas"><header><span class="who">Francisco</span><span class="time">1 min</span></header>
+      <ul><li>Com k ≥ 4, a gulosa acertou o ótimo em 22 de 70 (31%).</li><li>Repetiu em média 8,3% mais distância.</li>
+      <li>É só o trecho repetido: a rota total piora proporcionalmente menos.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 14 · CONCLUSÕES -->
+<section class="slide" id="conclusoes">
+  <div class="wrap">
+    <div class="eyebrow"><span class="n">14</span> Conclusões</div>
+    <h2>Cada estratégia tem seu lugar</h2>
+    <div class="facts">
+      <div class="fact"><b>Enumeração completa</b><span class="muted">Sempre ótima, mas cresce como (k − 1)!!. Viável só com poucos ímpares, como no bairro do exemplo.</span></div>
+      <div class="fact" style="border-top-color:var(--route)"><b>Heurística gulosa</b><span class="muted">Polinomial, O(n² log n) nos testes. Resolve 2.000 vértices em 0,4 s, com cerca de 8% a mais de trecho repetido.</span></div>
+      <div class="fact" style="border-top-color:var(--street)"><b>Próximos passos</b><span class="muted">Algoritmo de Edmonds (ótimo em tempo polinomial), busca local no emparelhamento, mapas reais e ruas de mão única.</span></div>
+    </div>
+    <aside class="notas"><header><span class="who">Francisco</span><span class="time">1 min</span></header>
+      <ul><li>Enumeração: ótima, só com poucos ímpares.</li><li>Gulosa: escala, rotas um pouco mais longas.</li><li>Trabalhos futuros.</li></ul></aside>
+  </div>
+</section>
+
+<!-- 15 · PERGUNTAS -->
+<section class="slide" id="perguntas">
+  <div class="wrap">
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="eyebrow"><span class="n">15</span> Obrigado</div>
+        <h1>Perguntas?</h1>
+        <div class="team">
+          <span>Héric Vinícius Miranda Lima</span><span>Luis Alberto dos Santos Oliveira</span>
+          <span>Francisco Sarmento Neto</span><span>Gusthavo Eduardo Lima</span>
+        </div>
+      </div>
+      <svg class="graph" id="g-fim" viewBox="0 0 400 400" role="img" aria-label="Circuito ótimo no bairro"></svg>
+    </div>
+    <aside class="notas"><header><span class="who">Todos</span><span class="time">o restante</span></header>
+      <ul><li><strong>Por que não Edmonds?</strong> O enunciado pedia heurística ou enumeração; fica como trabalho futuro.</li>
+      <li><strong>Por que tempo de CPU?</strong> É o que o enunciado pede e não conta esperas do sistema operacional.</li>
+      <li><strong>Grafo desconexo?</strong> Não há solução com um caminhão; o programa recusa.</li>
+      <li><strong>Por que limitar a 16 ímpares?</strong> Com 18 seriam 34 milhões de emparelhamentos (~1 s por instância).</li></ul></aside>
+  </div>
+</section>
+
+<nav class="bar" aria-label="Navegação da apresentação">
+  <button type="button" id="nav-prev" aria-label="Slide anterior">◀</button>
+  <span class="count" id="nav-count">1/15</span>
+  <button type="button" id="nav-next" aria-label="Próximo slide">▶</button>
+  <button type="button" id="nav-notes" aria-pressed="false" title="Mostrar o roteiro (N)">Roteiro</button>
+  <button type="button" id="nav-full" title="Tela cheia (F)">Tela cheia</button>
+</nav>
+
+<script>
+// ---------------- Dados ----------------
+const RUAS = [
+  [0, 1, 80, "Rua Álvaro Mendes"], [1, 2, 30, "Rua Coelho Rodrigues"], [2, 3, 80, "Rua Paissandu"],
+  [3, 4, 120, "Rua Félix Pacheco"], [4, 5, 100, "Rua Simplício Mendes"], [5, 6, 90, "Rua Rui Barbosa"],
+  [6, 7, 110, "Rua David Caldas"], [7, 0, 130, "Rua Desembargador Freitas"], [0, 2, 200, "Rua Areolino de Abreu"],
+  [1, 3, 210, "Rua Eliseu Martins"],
+];
+const GULOSA = [ // vértices, arestas médias, ímpares médios, CPU (ms) — resultados/gulosa.csv
+  [10, 13.4, 5.2, 0.002575], [20, 29.2, 10.4, 0.015259], [50, 77.4, 25.4, 0.128174], [100, 131.6, 58.0, 0.598145],
+  [200, 309.4, 107.6, 2.880859], [500, 736.2, 272.2, 20.3125], [1000, 1664.7, 505.2, 92.1875], [2000, 2981.4, 1080.6, 401.5625],
+];
+const EXATA = [ // k, emparelhamentos, CPU exata, CPU gulosa, adicional ótimo, adicional guloso — resultados/exata_vs_gulosa.csv
+  [2, 1, 0.009918, 0.008965, 1680.4, 1680.4], [4, 3, 0.016403, 0.016403, 2066.1, 2161.6],
+  [6, 15, 0.022888, 0.022125, 3814.1, 3952.8], [8, 105, 0.031281, 0.029755, 4847.2, 5073.8],
+  [10, 945, 0.057983, 0.036621, 4916.4, 5346.7], [12, 10395, 0.335693, 0.045013, 5202.7, 5773.6],
+  [14, 135135, 3.417969, 0.056458, 5811.7, 6564.6], [16, 2027025, 56.25, 0.064087, 6067.4, 6647.6],
+];
+const fmt = (v, d = 0) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ---------------- Algoritmo (espelha CarteiroChines.java) ----------------
+const ALG = (() => {
+  function grafo(n, ruas) {
+    const adj = Array.from({ length: n }, () => []), lista = [];
+    for (const [u, v, w, nome] of ruas) {
+      const id = lista.length;
+      adj[u].push({ o: u, d: v, w, nome, id }); adj[v].push({ o: v, d: u, w, nome, id });
+      lista.push({ o: u, d: v, w, nome, id });
+    }
+    return { n, adj, ruas: lista, custo: lista.reduce((s, a) => s + a.w, 0) };
+  }
+  function dijkstra(g, s) {
+    const d = Array(g.n).fill(Infinity), ant = Array(g.n).fill(null), feito = Array(g.n).fill(false);
+    d[s] = 0;
+    for (;;) {
+      let u = -1;
+      for (let v = 0; v < g.n; v++) if (!feito[v] && d[v] < Infinity && (u < 0 || d[v] < d[u])) u = v;
+      if (u < 0) break;
+      feito[u] = true;
+      for (const a of g.adj[u]) if (d[u] + a.w < d[a.d]) { d[a.d] = d[u] + a.w; ant[a.d] = a; }
+    }
+    return { d, ant };
+  }
+  function caminho(arv, t) {
+    const r = []; let a = arv.ant[t];
+    while (a) { r.push(a); a = arv.ant[a.o]; }
+    return r.reverse();
+  }
+  function hierholzer(g) {
+    const cursor = Array(g.n).fill(0), usada = Array(g.ruas.length).fill(false), pilha = [0], rota = [];
+    while (pilha.length) {
+      const u = pilha[pilha.length - 1];
+      if (cursor[u] === g.adj[u].length) { rota.push(pilha.pop()); continue; }
+      const a = g.adj[u][cursor[u]++];
+      if (!usada[a.id]) { usada[a.id] = true; pilha.push(a.d); }
+    }
+    return rota.reverse();
+  }
+  function resolver(n, ruas, estrategia) {
+    const g = grafo(n, ruas);
+    const impares = []; for (let v = 0; v < n; v++) if (g.adj[v].length % 2) impares.push(v);
+    const k = impares.length, arv = impares.map((s) => dijkstra(g, s));
+    const custo = arv.map((a) => impares.map((t) => a.d[t]));
+    const candidatos = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) candidatos.push({ i, j, c: custo[i][j] });
+    const ordenados = [...candidatos].sort((a, b) => a.c - b.c);
+    let pares, log = [];
+    if (estrategia === "gulosa") {
+      const usado = Array(k).fill(false); pares = [];
+      for (const p of ordenados) {
+        const ok = !usado[p.i] && !usado[p.j];
+        log.push({ ...p, ok });
+        if (ok) { usado[p.i] = usado[p.j] = true; pares.push(p); }
+      }
+    } else {
+      const todos = [], usado = Array(k).fill(false);
+      (function rec(parcial, soma) {
+        let i = 0; while (i < k && usado[i]) i++;
+        if (i === k) { todos.push({ pares: [...parcial], soma }); return; }
+        usado[i] = true;
+        for (let j = i + 1; j < k; j++) if (!usado[j]) {
+          usado[j] = true; parcial.push({ i, j, c: custo[i][j] });
+          rec(parcial, soma + custo[i][j]);
+          parcial.pop(); usado[j] = false;
+        }
+        usado[i] = false;
+      })([], 0);
+      let melhor = todos[0]; for (const t of todos) if (t.soma < melhor.soma) melhor = t;
+      pares = melhor.pares; log = todos;
+    }
+    const ampliado = grafo(n, ruas), repet = [];
+    for (const p of pares) for (const a of caminho(arv[p.i], impares[p.j])) {
+      const id = ampliado.ruas.length;
+      ampliado.adj[a.o].push({ o: a.o, d: a.d, w: a.w, nome: a.nome, id });
+      ampliado.adj[a.d].push({ o: a.d, d: a.o, w: a.w, nome: a.nome, id });
+      ampliado.ruas.push({ o: a.o, d: a.d, w: a.w, nome: a.nome, id }); ampliado.custo += a.w;
+      repet.push(a);
+    }
+    const circuito = hierholzer(ampliado);
+    return { impares, custo, ordenados, log, pares, repet, circuito, original: g.custo, total: ampliado.custo,
+             caminhos: pares.map((p) => caminho(arv[p.i], impares[p.j])) };
+  }
+  return { resolver };
+})();
+const SOL = { gulosa: ALG.resolver(8, RUAS, "gulosa"), exata: ALG.resolver(8, RUAS, "exata") };
+
+// ---------------- Desenho do grafo ----------------
+const NS = "http://www.w3.org/2000/svg";
+const POS = Array.from({ length: 8 }, (_, v) => {
+  const t = 7 * Math.PI / 8 - v * Math.PI / 4;
+  return [200 + 150 * Math.cos(t), 200 - 150 * Math.sin(t)];
+});
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const chave = (u, v) => u < v ? `${u}-${v}` : `${v}-${u}`;
+function offsetLine(u, v, off) {
+  const [x1, y1] = POS[u], [x2, y2] = POS[v];
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * off, ny = dx / L * off;
+  return { x1: x1 + nx, y1: y1 + ny, x2: x2 + nx, y2: y2 + ny };
+}
+/** Desenha o bairro. opc: impares (destacar), graus, dup (lista de ruas repetidas), destaque (caminhos). */
+function desenhar(svg, opc = {}) {
+  svg.textContent = "";
+  const gDest = el("g", {}, svg), gRuas = el("g", {}, svg), gDup = el("g", {}, svg), gW = el("g", {}, svg), gN = el("g", {}, svg);
+  const linhas = {};
+  for (const r of opc.destaque || []) el("line", { class: "path-hint", x1: POS[r.o][0], y1: POS[r.o][1], x2: POS[r.d][0], y2: POS[r.d][1] }, gDest);
+  RUAS.forEach(([u, v, w], id) => {
+    const ln = el("line", { class: "street", x1: POS[u][0], y1: POS[u][1], x2: POS[v][0], y2: POS[v][1] }, gRuas);
+    (linhas[chave(u, v)] ||= []).push(ln);
+    const mx = (POS[u][0] + POS[v][0]) / 2, my = (POS[u][1] + POS[v][1]) / 2;
+    el("rect", { class: "wbg", x: mx - 17, y: my - 10, width: 34, height: 20, rx: 4 }, gW);
+    el("text", { class: "w", x: mx, y: my }, gW).textContent = w;
+  });
+  const mult = {};
+  for (const r of opc.dup || []) {
+    const c = chave(r.o, r.d); mult[c] = (mult[c] || 0) + 1;
+    const off = 9 * mult[c] * (r.o < r.d ? 1 : -1) * (POS[Math.min(r.o, r.d)][0] < POS[Math.max(r.o, r.d)][0] ? 1 : 1);
+    const o = offsetLine(Math.min(r.o, r.d), Math.max(r.o, r.d), 9 * mult[c]);
+    const ln = el("line", { class: "dup", ...o }, gDup);
+    (linhas[c] ||= []).push(ln);
+  }
+  const grau = Array(8).fill(0); for (const [u, v] of RUAS) { grau[u]++; grau[v]++; }
+  for (let v = 0; v < 8; v++) {
+    const odd = (opc.impares || []).includes(v);
+    const g = el("g", { class: "node" + (odd ? " odd" : "") }, gN);
+    el("circle", { cx: POS[v][0], cy: POS[v][1], r: 19 }, g);
+    el("text", { x: POS[v][0], y: POS[v][1] + 1 }, g).textContent = v;
+    if (opc.graus) {
+      const [x, y] = POS[v], dx = x - 200, dy = y - 200, L = Math.hypot(dx, dy);
+      el("text", { class: "deg" + (grau[v] % 2 ? " odd" : ""), x: x + dx / L * 36, y: y + dy / L * 36 }, gN).textContent = "grau " + grau[v];
+    }
+  }
+  if (opc.garagem) el("text", { class: "garage", x: POS[0][0] - 2, y: POS[0][1] + 34 }, gN).textContent = "garagem";
+  return linhas;
+}
+
+// Gráficos estáticos do grafo
+desenhar(document.getElementById("g-modelo"), { garagem: true });
+desenhar(document.getElementById("g-euler"), { impares: SOL.exata.impares, graus: true });
+for (const id of ["g-capa", "g-fim"]) {
+  const linhas = desenhar(document.getElementById(id), { dup: SOL.exata.repet });
+  Object.values(linhas).flat().forEach((l) => l.classList.add("done"));
+}
+
+// Tabela de ruas
+document.querySelector("#tbl-ruas tbody").innerHTML = RUAS.map(([u, v, w, nome]) =>
+  `<tr><td>${nome}</td><td class="mono">${u} – ${v}</td><td class="mono">${w}</td></tr>`).join("");
+
+// ---------------- Demonstração ----------------
+const demo = { est: "gulosa", passo: 0, anim: null };
+const PASSOS = 6;
+const svgDemo = document.getElementById("g-demo");
+const $ = (id) => document.getElementById(id);
+$("d-dots").innerHTML = "<span></span>".repeat(PASSOS);
+
+function renderDemo() {
+  cancelAnimationFrame(demo.anim); demo.anim = null;
+  const s = SOL[demo.est], p = demo.passo, nomeEst = demo.est === "gulosa" ? "gulosa" : "enumeração completa";
+  let titulo = "", corpo = "", opc = { garagem: true };
+  if (p >= 1) opc.impares = s.impares;
+  if (p === 0) {
+    titulo = "1. O bairro";
+    corpo = `<p>8 esquinas e 10 ruas, somando 1.150 m. O caminhão sai da garagem na esquina 0.</p><p class="muted">Use <strong>Avançar</strong> para seguir o algoritmo com a estratégia ${nomeEst}.</p>`;
+  } else if (p === 1) {
+    titulo = "2. Esquinas de grau ímpar";
+    corpo = `<p>As esquinas <span class="hl">${s.impares.join(", ")}</span> têm grau 3. Sem repetir ruas não há circuito: é preciso emparelhar esses ${s.impares.length} vértices.</p>`;
+    opc.graus = true;
+  } else if (p === 2) {
+    titulo = "3. Distâncias mínimas (Dijkstra)";
+    corpo = `<div class="pairs">${s.ordenados.map((q) =>
+      `<div class="pair"><span>${s.impares[q.i]} — ${s.impares[q.j]}</span><span>${q.c} m</span></div>`).join("")}</div>`;
+  } else if (p === 3) {
+    if (demo.est === "gulosa") {
+      titulo = "4. Emparelhamento guloso";
+      corpo = `<p>Percorre os pares do mais barato ao mais caro e aceita o par se os dois vértices estiverem livres.</p><div class="pairs">${s.log.map((q) =>
+        `<div class="pair ${q.ok ? "pick" : "skip"}"><span>${s.impares[q.i]} — ${s.impares[q.j]}</span><span>${q.c} m</span></div>`).join("")}</div>
+        <p>Pegar <strong>1–2 (30 m)</strong> primeiro obriga a usar <strong>0–3 (190 m)</strong>.</p>`;
+    } else {
+      titulo = "4. Enumeração completa";
+      const melhor = Math.min(...s.log.map((t) => t.soma));
+      corpo = `<p>Com 4 ímpares há (4 − 1)!! = 3 emparelhamentos. Todos são testados:</p><div class="pairs">${s.log.map((t) =>
+        `<div class="pair ${t.soma === melhor ? "best" : ""}"><span>{ ${t.pares.map((q) => `${s.impares[q.i]}–${s.impares[q.j]}`).join(", ")} }</span><span>${t.soma} m</span></div>`).join("")}</div>`;
+    }
+    opc.destaque = s.caminhos.flat();
+  } else if (p === 4) {
+    titulo = "5. Ruas repetidas";
+    corpo = `<p>As ruas dos caminhos escolhidos são duplicadas (tracejado). Agora todas as esquinas têm grau par.</p><div class="pairs">${s.repet.map((a) =>
+      `<div class="pair"><span>${a.o} — ${a.d} · ${a.nome}</span><span>${a.w} m</span></div>`).join("")}</div>`;
+    opc.dup = s.repet; delete opc.impares;
+  } else {
+    titulo = "6. Circuito (Hierholzer)";
+    corpo = `<p>O caminhão percorre todas as ruas e volta à garagem.</p><p class="circuit" id="d-circ">${s.circuito.map((v, i) => `<span data-i="${i}">${v}</span>`).join(" → ")}</p>
+      <div class="controls"><button type="button" class="btn" id="d-play">Repetir animação</button></div>`;
+    opc.dup = s.repet; delete opc.impares;
+  }
+  $("d-title").textContent = titulo;
+  $("d-body").innerHTML = corpo;
+  const linhas = desenhar(svgDemo, opc);
+  const mostrarCusto = p >= 4;
+  $("d-add").textContent = mostrarCusto ? `${fmt(s.total - s.original)} m` : "—";
+  $("d-total").textContent = mostrarCusto ? `${fmt(s.total)} m` : "—";
+  $("d-prev").disabled = p === 0; $("d-next").disabled = p === PASSOS - 1;
+  [...$("d-dots").children].forEach((d, i) => d.classList.toggle("on", i <= p));
+  if (p === PASSOS - 1) { animar(s, linhas); $("d-play").addEventListener("click", () => renderDemo()); }
+}
+
+function animar(s, linhas) {
+  const usadas = {};
+  const truck = el("circle", { class: "truck", r: 9, cx: POS[0][0], cy: POS[0][1] }, svgDemo);
+  const marcar = (i) => {
+    const a = s.circuito[i], b = s.circuito[i + 1], c = chave(a, b);
+    const lista = linhas[c] || []; const k = usadas[c] || 0; usadas[c] = k + 1;
+    if (lista[k]) lista[k].classList.add("done");
+    document.querySelectorAll("#d-circ span").forEach((sp) => sp.classList.toggle("cur", +sp.dataset.i === i + 1));
+  };
+  const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduz) { for (let i = 0; i < s.circuito.length - 1; i++) marcar(i); truck.remove(); return; }
+  const porTrecho = 650; let inicio = null, feitos = 0;
+  const passo = (t) => {
+    if (inicio === null) inicio = t;
+    const total = (t - inicio) / porTrecho, i = Math.min(Math.floor(total), s.circuito.length - 1);
+    while (feitos < i) marcar(feitos++);
+    if (i >= s.circuito.length - 1) { truck.setAttribute("cx", POS[0][0]); truck.setAttribute("cy", POS[0][1]); demo.anim = null; return; }
+    const f = total - i, [x1, y1] = POS[s.circuito[i]], [x2, y2] = POS[s.circuito[i + 1]];
+    truck.setAttribute("cx", x1 + (x2 - x1) * f); truck.setAttribute("cy", y1 + (y2 - y1) * f);
+    demo.anim = requestAnimationFrame(passo);
+  };
+  demo.anim = requestAnimationFrame(passo);
+}
+
+$("d-next").addEventListener("click", () => { demo.passo = Math.min(PASSOS - 1, demo.passo + 1); renderDemo(); });
+$("d-prev").addEventListener("click", () => { demo.passo = Math.max(0, demo.passo - 1); renderDemo(); });
+$("d-reset").addEventListener("click", () => { demo.passo = 0; renderDemo(); });
+for (const est of ["gulosa", "exata"]) $("bt-" + est).addEventListener("click", () => {
+  demo.est = est;
+  $("bt-gulosa").setAttribute("aria-pressed", est === "gulosa");
+  $("bt-exata").setAttribute("aria-pressed", est === "exata");
+  renderDemo();
+});
+renderDemo();
+
+// ---------------- Gráficos ----------------
+function grafico(svg, { series, xs, xTicks, yTicks, logY, yMax, yMin = 0, xLabel, yLabel, fy }) {
+  const W = 640, H = 380, L = 70, R = 70, T = 20, B = 56, w = W - L - R, h = H - T - B;
+  const xMin = 0, xMax = xTicks[xTicks.length - 1];
+  const px = (x) => L + (x - xMin) / (xMax - xMin) * w;
+  const ly = (y) => Math.log10(y);
+  const py = logY ? (y) => T + h - (ly(y) - ly(yMin)) / (ly(yMax) - ly(yMin)) * h : (y) => T + h - (y - yMin) / (yMax - yMin) * h;
+  for (const t of yTicks) {
+    el("line", { class: "grid", x1: L, x2: L + w, y1: py(t), y2: py(t) }, svg);
+    el("text", { class: "tick", x: L - 8, y: py(t) + 4, "text-anchor": "end" }, svg).textContent = fy(t);
+  }
+  for (const t of xTicks) {
+    el("line", { class: "grid", x1: px(t), x2: px(t), y1: T, y2: T + h }, svg);
+    el("text", { class: "tick", x: px(t), y: T + h + 20, "text-anchor": "middle" }, svg).textContent = fmt(t);
+  }
+  el("line", { class: "axis", x1: L, x2: L + w, y1: T + h, y2: T + h }, svg);
+  el("line", { class: "axis", x1: L, x2: L, y1: T, y2: T + h }, svg);
+  el("text", { class: "lab", x: L + w / 2, y: H - 10, "text-anchor": "middle" }, svg).textContent = xLabel;
+  const yl = el("text", { class: "lab", x: 16, y: T + h / 2, "text-anchor": "middle", transform: `rotate(-90 16 ${T + h / 2})` }, svg);
+  yl.textContent = yLabel;
+  for (const s of series) {
+    const pts = xs.map((x, i) => [px(x), py(s.ys[i])]);
+    if (s.area) el("path", { class: "area-" + s.cls, d: `M${pts[0][0]},${T + h} ` + pts.map((p) => `L${p[0]},${p[1]}`).join(" ") + ` L${pts[pts.length - 1][0]},${T + h} Z` }, svg);
+    el("path", { class: "s-" + s.cls, d: pts.map((p, i) => (i ? "L" : "M") + p[0] + "," + p[1]).join(" ") }, svg);
+    pts.forEach((p, i) => {
+      const c = el("circle", { class: "p-" + s.cls, cx: p[0], cy: p[1], r: 5 }, svg);
+      el("title", {}, c).textContent = `${s.nome}: ${s.fmt(s.ys[i])}`;
+    });
+    const last = pts[pts.length - 1];
+    el("text", { class: "end " + s.cls, x: last[0] + 8, y: last[1] + (s.dy || 4) }, svg).textContent = s.fmt(s.ys[s.ys.length - 1]);
+  }
+}
+const ms = (v) => v >= 100 ? fmt(v, 0) + " ms" : v >= 1 ? fmt(v, 1) + " ms" : v >= 0.01 ? fmt(v, 3) + " ms" : fmt(v, 4) + " ms";
+grafico($("c-gulosa"), {
+  xs: GULOSA.map((r) => r[0]), xTicks: [0, 500, 1000, 1500, 2000], yTicks: [0, 100, 200, 300, 400], yMax: 450,
+  xLabel: "Vértices (n)", yLabel: "CPU médio (ms)", fy: (t) => fmt(t),
+  series: [{ nome: "Gulosa", cls: "gulosa", area: true, ys: GULOSA.map((r) => r[3]), fmt: ms }],
+});
+grafico($("c-tempo"), {
+  xs: EXATA.map((r) => r[0]), xTicks: [0, 2, 4, 6, 8, 10, 12, 14, 16], yTicks: [0.001, 0.01, 0.1, 1, 10, 100], logY: true, yMin: 0.001, yMax: 100,
+  xLabel: "Vértices de grau ímpar (k)", yLabel: "CPU médio (ms, log)", fy: (t) => t >= 1 ? fmt(t) : fmt(t, String(t).split(".")[1].length),
+  series: [{ nome: "Enumeração", cls: "exata", ys: EXATA.map((r) => r[2]), fmt: ms },
+           { nome: "Gulosa", cls: "gulosa", ys: EXATA.map((r) => r[3]), fmt: ms, dy: 14 }],
+});
+grafico($("c-qual"), {
+  xs: EXATA.map((r) => r[0]), xTicks: [0, 2, 4, 6, 8, 10, 12, 14, 16], yTicks: [0, 2000, 4000, 6000], yMax: 7000,
+  xLabel: "Vértices de grau ímpar (k)", yLabel: "Distância repetida média (m)", fy: (t) => fmt(t),
+  series: [{ nome: "Ótimo", cls: "exata", ys: EXATA.map((r) => r[4]), fmt: (v) => fmt(v, 0) + " m", dy: 16 },
+           { nome: "Gulosa", cls: "gulosa", ys: EXATA.map((r) => r[5]), fmt: (v) => fmt(v, 0) + " m", dy: -6 }],
+});
+
+// ---------------- Navegação ----------------
+const slides = [...document.querySelectorAll(".slide")];
+let atual = 0;
+const irPara = (i) => { atual = Math.max(0, Math.min(slides.length - 1, i)); slides[atual].scrollIntoView({ block: "start" }); };
+const obs = new IntersectionObserver((ents) => {
+  for (const e of ents) if (e.isIntersecting) {
+    atual = slides.indexOf(e.target);
+    $("nav-count").textContent = `${atual + 1}/${slides.length}`;
+    $("progress").style.width = `${(atual + 1) / slides.length * 100}%`;
+  }
+}, { threshold: 0.55 });
+slides.forEach((s) => obs.observe(s));
+$("nav-prev").addEventListener("click", () => irPara(atual - 1));
+$("nav-next").addEventListener("click", () => irPara(atual + 1));
+function alternarNotas() {
+  const on = document.body.classList.toggle("com-notas");
+  $("nav-notes").setAttribute("aria-pressed", on);
+  try { localStorage.setItem("notas", on ? "1" : "0"); } catch (e) {}
+}
+$("nav-notes").addEventListener("click", alternarNotas);
+try { if (localStorage.getItem("notas") === "1") alternarNotas(); } catch (e) {}
+function telaCheia() {
+  const d = document;
+  if (d.fullscreenElement) d.exitFullscreen?.().catch(() => {});
+  else d.documentElement.requestFullscreen?.().catch(() => {});
+}
+$("nav-full").addEventListener("click", telaCheia);
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const tag = e.target.tagName;
+  if (["ArrowDown", "ArrowRight", "PageDown"].includes(e.key) || (e.key === " " && tag !== "BUTTON")) { e.preventDefault(); irPara(atual + 1); }
+  else if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); irPara(atual - 1); }
+  else if (e.key === "Home") { e.preventDefault(); irPara(0); }
+  else if (e.key === "End") { e.preventDefault(); irPara(slides.length - 1); }
+  else if (e.key === "n" || e.key === "N") alternarNotas();
+  else if (e.key === "f" || e.key === "F") telaCheia();
+});
+if (location.hash) { const i = slides.findIndex((s) => "#" + s.id === location.hash); if (i >= 0) setTimeout(() => irPara(i), 50); }
+</script>
