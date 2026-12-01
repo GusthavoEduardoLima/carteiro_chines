@@ -40,4 +40,22 @@ public class GeradorGrafos {
         if (g.impares().isEmpty()) g.adicionar(0, 1, 1 + rng.nextInt(1000), "Travessa");
         return g;
     }
+
+    /** Grafo aleatório não euleriano com exatamente k esquinas ímpares. Ligar dois
+     * ímpares torna ambos pares; ligar dois pares torna ambos ímpares. Assim o
+     * tamanho do 1-matching varia sem mudar o número de vértices. */
+    public static Grafo comImpares(int n, int k, Random rng, int amostra) {
+        if (k < 2 || k % 2 == 1 || k > n)
+            throw new IllegalArgumentException("k deve ser par, entre 2 e o número de vértices.");
+        Grafo g = aleatorio(n, rng, amostra);
+        for (int ajuste = 0; ; ajuste++) {
+            List<Integer> impares = g.impares();
+            if (impares.size() == k) return g;
+            List<Integer> fonte = impares.size() > k ? impares : new ArrayList<>();
+            if (fonte.isEmpty())
+                for (int v = 0; v < g.ordem(); v++) if (g.grau(v) % 2 == 0) fonte.add(v);
+            Collections.shuffle(fonte, rng);
+            g.adicionar(fonte.get(0), fonte.get(1), 1 + rng.nextInt(1000), "Ajuste " + ajuste);
+        }
+    }
 }

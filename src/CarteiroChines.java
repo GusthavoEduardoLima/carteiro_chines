@@ -4,6 +4,8 @@ import java.util.*;
  * o custo final é quais caminhos repetir para corrigir os graus ímpares. */
 public class CarteiroChines {
     public enum Estrategia { GULOSA, EXATA }
+    /** Com 16 ímpares já são 15·13·…·1 ≈ 2 milhões de emparelhamentos; 18 passaria de 34 milhões. */
+    public static final int MAX_IMPARES_EXATA = 16;
     /** i e j são índices na lista de ímpares, e não números de esquinas. */
     record Par(int i, int j, long custo) {}
     record Entrada(int vertice, long distancia) {}
@@ -130,8 +132,8 @@ public class CarteiroChines {
         if (!g.conexo()) throw new IllegalArgumentException("O grafo precisa ser conexo.");
         List<Integer> impares = g.impares();
         int k = impares.size();
-        if (estrategia == Estrategia.EXATA && k > 12)
-            throw new IllegalArgumentException("A enumeração aceita até 12 ímpares.");
+        if (estrategia == Estrategia.EXATA && k > MAX_IMPARES_EXATA)
+            throw new IllegalArgumentException("A enumeração aceita até " + MAX_IMPARES_EXATA + " ímpares.");
         Arvore[] arvores = new Arvore[k];
         long[][] custos = new long[k][k];
         for (int i = 0; i < k; i++) {
