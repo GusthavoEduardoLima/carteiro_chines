@@ -7,6 +7,8 @@ import java.util.*;
  * com a enumeração completa do 1-matching. Cada dimensão usa 10 instâncias. */
 public class Benchmark {
     static final int INSTANCIAS = 10;
+    /** A comparação de qualidade é barata, então usa mais grafos para médias mais estáveis. */
+    static final int INSTANCIAS_QUALIDADE = 100;
     static final int[] VERTICES = {10, 20, 50, 100, 200, 500, 1000, 2000};
     static final int[] IMPARES = {2, 4, 6, 8, 10, 12, 14, 16};
     static final int VERTICES_EXATA = 40;
@@ -96,26 +98,32 @@ public class Benchmark {
 
     /** Fixa o número de vértices e varia só a quantidade de ímpares (k), que é o que
      * determina o tamanho do 1-matching: a enumeração testa (k-1)·(k-3)·…·1 emparelhamentos.
-     * As mesmas instâncias medem também a gulosa e a distância dela até o ótimo. */
+     * O tempo usa as 10 instâncias exigidas; a qualidade (distância da gulosa até o ótimo)
+     * usa 100 instâncias por k — as mesmas 10 do tempo mais 90 de um gerador separado,
+     * para que as instâncias cronometradas não mudem. */
     static List<LinhaExata> medirExata() throws IOException {
-        Random rng = new Random(7);
+        Random rng = new Random(7), rngQualidade = new Random(77);
         List<LinhaExata> linhas = new ArrayList<>();
-        System.out.printf("%nEnumeração exata × gulosa — %d vértices, 10 instâncias por valor de k%n",
-                          VERTICES_EXATA);
+        System.out.printf("%nEnumeração exata × gulosa — %d vértices; tempo com %d instâncias e qualidade com %d por valor de k%n",
+                          VERTICES_EXATA, INSTANCIAS, INSTANCIAS_QUALIDADE);
         System.out.printf("%4s %14s %16s %16s %14s %14s %12s %10s%n", "k", "Emparelham.", "CPU exata (ms)",
                           "CPU gulosa (ms)", "Adic. exata", "Adic. gulosa", "Diferença", "Gul.=ótima");
         try (PrintWriter csv = new PrintWriter(Files.newBufferedWriter(PASTA.resolve("exata_vs_gulosa.csv")))) {
             csv.println("impares,vertices,arestas_medias,emparelhamentos,tempo_cpu_exata_ms,tempo_cpu_gulosa_ms,"
-                        + "adicional_medio_exata_m,adicional_medio_gulosa_m,diferenca_media_pct,vezes_gulosa_otima");
+                        + "adicional_medio_exata_m,adicional_medio_gulosa_m,diferenca_media_pct,vezes_gulosa_otima,"
+                        + "instancias_qualidade");
             for (int k : IMPARES) {
                 List<Grafo> lote = new ArrayList<>();
                 int arestas = 0, vezesOtima = 0;
                 long somaExata = 0, somaGulosa = 0;
                 double somaPct = 0;
-                for (int i = 0; i < INSTANCIAS; i++) {
-                    Grafo g = GeradorGrafos.comImpares(VERTICES_EXATA, k, rng, i);
-                    lote.add(g);
-                    arestas += g.ruas.size();
+                for (int i = 0; i < INSTANCIAS_QUALIDADE; i++) {
+                    Grafo g = i < INSTANCIAS ? GeradorGrafos.comImpares(VERTICES_EXATA, k, rng, i)
+                                             : GeradorGrafos.comImpares(VERTICES_EXATA, k, rngQualidade, i % 10);
+                    if (i < INSTANCIAS) {
+                        lote.add(g);
+                        arestas += g.ruas.size();
+                    }
                     var e = CarteiroChines.resolver(g, CarteiroChines.Estrategia.EXATA);
                     var h = CarteiroChines.resolver(g, CarteiroChines.Estrategia.GULOSA);
                     long adE = e.total() - e.original(), adG = h.total() - h.original();
@@ -127,16 +135,16 @@ public class Benchmark {
                 var l = new LinhaExata(k, arestas / (double) INSTANCIAS,
                         cpuMedioMs(lote, CarteiroChines.Estrategia.EXATA),
                         cpuMedioMs(lote, CarteiroChines.Estrategia.GULOSA),
-                        somaExata / (double) INSTANCIAS, somaGulosa / (double) INSTANCIAS,
-                        somaPct / INSTANCIAS, vezesOtima);
+                        somaExata / (double) INSTANCIAS_QUALIDADE, somaGulosa / (double) INSTANCIAS_QUALIDADE,
+                        somaPct / INSTANCIAS_QUALIDADE, vezesOtima);
                 linhas.add(l);
                 long emparelhamentos = emparelhamentos(k);
-                System.out.printf("%4d %14d %16.6f %16.6f %14.1f %14.1f %11.2f%% %7d/10%n", k, emparelhamentos,
+                System.out.printf("%4d %14d %16.6f %16.6f %14.1f %14.1f %11.2f%% %6d/%d%n", k, emparelhamentos,
                                   l.msExata(), l.msGulosa(), l.adicionalExata(), l.adicionalGulosa(),
-                                  l.diferencaPct(), l.vezesOtima());
-                csv.printf(Locale.ROOT, "%d,%d,%.1f,%d,%.6f,%.6f,%.1f,%.1f,%.2f,%d%n", k, VERTICES_EXATA,
+                                  l.diferencaPct(), l.vezesOtima(), INSTANCIAS_QUALIDADE);
+                csv.printf(Locale.ROOT, "%d,%d,%.1f,%d,%.6f,%.6f,%.1f,%.1f,%.2f,%d,%d%n", k, VERTICES_EXATA,
                            l.arestas(), emparelhamentos, l.msExata(), l.msGulosa(), l.adicionalExata(),
-                           l.adicionalGulosa(), l.diferencaPct(), l.vezesOtima());
+                           l.adicionalGulosa(), l.diferencaPct(), l.vezesOtima(), INSTANCIAS_QUALIDADE);
             }
             if (csv.checkError()) throw new IOException("Falha ao gravar exata_vs_gulosa.csv.");
         }
