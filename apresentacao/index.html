@@ -401,13 +401,12 @@ kbd { font-family: var(--mono); border: 1px solid var(--line); border-bottom-wid
 <section class="slide" id="implementacao">
   <div class="wrap">
     <div class="eyebrow"><span class="n">09</span> Implementação</div>
-    <h2>Java puro, sem bibliotecas</h2>
+    <h2>Java 17</h2>
     <div class="cols" style="align-items:start">
       <ul class="clean">
         <li><strong>Lista de adjacência</strong>: memória O(n + m); cada algoritmo só olha as ruas da esquina atual.</li>
         <li><strong>Multigrafo</strong>: ruas repetidas viram arestas paralelas; cada rua tem um id compartilhado pelos dois sentidos.</li>
         <li><strong>Verificação</strong>: o programa confere que o circuito fecha e usa todas as arestas.</li>
-        <li>Compila só com <span class="mono">javac</span> (Java 17+); os gráficos são desenhados com AWT.</li>
       </ul>
       <div class="tbl-wrap">
         <table>
