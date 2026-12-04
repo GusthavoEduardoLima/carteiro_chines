@@ -7,13 +7,11 @@ import java.util.*;
  * com a enumeração completa do 1-matching. Cada dimensão usa 10 instâncias. */
 public class Benchmark {
     static final int INSTANCIAS = 10;
-    /** A comparação de qualidade é barata, então usa mais grafos para médias mais estáveis. */
     static final int INSTANCIAS_QUALIDADE = 100;
     static final int[] VERTICES = {10, 20, 50, 100, 200, 500, 1000, 2000};
     static final int[] IMPARES = {2, 4, 6, 8, 10, 12, 14, 16};
     static final int VERTICES_EXATA = 40;
-    /** O relógio de CPU por thread do Windows avança em saltos de cerca de 15,6 ms.
-     * Repetimos o lote até acumular meio segundo, o que limita o erro a ~3%. */
+    
     static final long LOTE_MINIMO_NS = 500_000_000L;
     static final Path PASTA = Path.of("resultados");
     static final ThreadMXBean MX = ManagementFactory.getThreadMXBean();
@@ -24,7 +22,6 @@ public class Benchmark {
                       double adicionalExata, double adicionalGulosa,
                       double diferencaPct, int vezesOtima) {}
 
-    /** Tempo de CPU da thread atual; recorre ao tempo decorrido se a JVM não o oferecer. */
     static long agora() {
         return MX.isCurrentThreadCpuTimeSupported() ? MX.getCurrentThreadCpuTime() : System.nanoTime();
     }
@@ -96,11 +93,6 @@ public class Benchmark {
         return linhas;
     }
 
-    /** Fixa o número de vértices e varia só a quantidade de ímpares (k), que é o que
-     * determina o tamanho do 1-matching: a enumeração testa (k-1)·(k-3)·…·1 emparelhamentos.
-     * O tempo usa as 10 instâncias exigidas; a qualidade (distância da gulosa até o ótimo)
-     * usa 100 instâncias por k — as mesmas 10 do tempo mais 90 de um gerador separado,
-     * para que as instâncias cronometradas não mudem. */
     static List<LinhaExata> medirExata() throws IOException {
         Random rng = new Random(7), rngQualidade = new Random(77);
         List<LinhaExata> linhas = new ArrayList<>();

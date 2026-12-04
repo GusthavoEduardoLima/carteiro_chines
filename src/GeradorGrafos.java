@@ -1,9 +1,6 @@
 import java.util.*;
 
-/** Instâncias para a apresentação e para os testes de desempenho. */
 public class GeradorGrafos {
-    /** Simula a varrição de oito esquinas numeradas. Os nomes são de ruas de
-     * Teresina, mas as ligações e distâncias em metros são ilustrativas. */
     public static Grafo bairro() {
         Grafo g = new Grafo(8);
         g.adicionar(0, 1, 80, "Rua Álvaro Mendes");
@@ -19,10 +16,6 @@ public class GeradorGrafos {
         return g;
     }
 
-    /** Uma árvore aleatória garante conectividade. Acrescentamos atalhos;
-     * se todos os graus ficarem pares, outra rua entre 0 e 1 torna ambos ímpares.
-     * O peso da primeira aresta identifica a amostra (0 a 9) módulo 10,
-     * garantindo grafos ponderados distintos dentro de cada lote. */
     public static Grafo aleatorio(int n, Random rng, int amostra) {
         if (n < 2) throw new IllegalArgumentException("São necessários dois vértices.");
         Grafo g = new Grafo(n);
@@ -41,9 +34,6 @@ public class GeradorGrafos {
         return g;
     }
 
-    /** Grafo aleatório não euleriano com exatamente k esquinas ímpares. Ligar dois
-     * ímpares torna ambos pares; ligar dois pares torna ambos ímpares. Assim o
-     * tamanho do 1-matching varia sem mudar o número de vértices. */
     public static Grafo comImpares(int n, int k, Random rng, int amostra) {
         if (k < 2 || k % 2 == 1 || k > n)
             throw new IllegalArgumentException("k deve ser par, entre 2 e o número de vértices.");

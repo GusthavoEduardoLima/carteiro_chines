@@ -1,12 +1,7 @@
 import java.io.*;
 import java.util.*;
 
-/** Interface de terminal para apresentar o bairro e executar as medições. */
 public class Main {
-    /** Faz os acentos aparecerem em qualquer terminal do Windows (PowerShell, cmd,
-     * Git Bash, IntelliJ). Muda a página de código do console para UTF-8 (65001)
-     * e passa a escrever em UTF-8. Sem console (saída redirecionada), o chcp
-     * apenas falha em silêncio e a saída continua em UTF-8. */
     static void configurarAcentos() {
         if (System.getProperty("os.name", "").startsWith("Windows")) {
             try {
@@ -16,7 +11,7 @@ public class Main {
                         .redirectError(ProcessBuilder.Redirect.DISCARD)
                         .start().waitFor();
             } catch (IOException | InterruptedException e) {
-                // Sem cmd disponível: segue em UTF-8 mesmo assim.
+                
             }
         }
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true,

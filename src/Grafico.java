@@ -7,8 +7,6 @@ import java.nio.file.Path;
 import java.util.List;
 import javax.imageio.ImageIO;
 
-/** Desenha gráficos de linhas em PNG usando só a biblioteca padrão (AWT),
- * para que o projeto continue compilando apenas com javac. */
 public class Grafico {
     public record Serie(String nome, double[] x, double[] y, Color cor) {}
     public static final Color AZUL = new Color(0x2a6fdb), LARANJA = new Color(0xe07a1f);
@@ -112,7 +110,6 @@ public class Grafico {
             }
         }
 
-        // Legenda no canto superior esquerdo da área do gráfico.
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         fm = g.getFontMetrics();
         int larguraLegenda = 0;
@@ -137,7 +134,6 @@ public class Grafico {
         ImageIO.write(img, "png", arquivo.toFile());
     }
 
-    /** Passo "redondo" (1, 2 ou 5 × 10^n) que divide o intervalo em 4 a 10 marcações. */
     static double passo(double maximo) {
         if (maximo <= 0) return 1;
         double bruto = maximo / 8, base = Math.pow(10, Math.floor(Math.log10(bruto)));
@@ -145,7 +141,6 @@ public class Grafico {
         return 10 * base;
     }
 
-    /** Formata com vírgula decimal e sem zeros supérfluos. */
     static String numero(double v) {
         return new BigDecimal(v).round(new MathContext(6)).stripTrailingZeros()
                 .toPlainString().replace('.', ',');
